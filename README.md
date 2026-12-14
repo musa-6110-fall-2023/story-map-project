@@ -1,53 +1,56 @@
-## Samples from previous years
+# Of Bodegas and Big Chains
 
-* [_What's in a Vacant Lot_](examples/Vacant_Lots_AdrianLeon/), Adrián León, Max Masuda-Farkas, and Xuezhu Zhao
-* [_Surveillance in New Orleans_](examples/NoLA_Surveillance_BrianaCervantes/), Briana Cervantes
-* [_A Spatial History of House Music_](examples/House_Music_MarlanaZink/), Marlana Zink
+An interactive story map exploring the conversation sparked by Infatuation's *The Sameification of NYC* chart. It uses restaurant locations and neighborhood rent estimates to help readers investigate what storefront patterns can reveal about New York City and what cannot be established on their own.
 
-## A sample from elsewhere on the internet
+## Project Question
 
-* [_How the Air Campaign Against ISIS Grew_](http://www.nytimes.com/interactive/2014/12/31/world/middleeast/isis-airstrikes-map.html), New York Times
+Is there a relationship between where chains like Blank Street or Wonder open up and the neighborhood's rent prices? I want to explore what it means for the current state or trajectory of your neighborhood if a certain store opens up. This is also a data follow-up to the Infatuation article, acting as expansion data viz tool to the chart. 
 
-## Instructions
+## Story Slides
 
-### Step 1: Choose a topic
+1. **The Streetscape of NYC** introduces the city's mix of restaurants, bodegas, and storefronts.
+2. **Explore the Current Streetscape** lets readers browse and search restaurant locations.
+3. **Rent Varies Across Neighborhoods** introduces neighborhood median gross rent estimates and compares areas and changes over time.
+4. **A Closer Look: Wonder** focuses on one rapidly expanding food-hall and delivery-platform business.
+5. **Neighborhoods with Wonders** overlays Wonder locations with neighborhood rent change to prompt questions about where the chain operates and the context around those locations.
+6. **Explore More** encourages readers to question publication claims, inspect public data, and consider whose experiences the datasets represent.
 
-Choose a topic that is fruitfully explained with some combination of narrative and geographic elements. Think about what data you want to tell a story about. Whatever data you use, **be sure to include citations somewhere in your app interface**. You can choose a dataset from any of a number of sources, for example:
+## Interacting With the Map
 
-* Use data you've been working with for another class
-* Create your own dataset (check out [geojson.io](https://geojson.io))
-* Find data from an open data repository...
+- Scroll through the story cards to move between chapters.
+- Use the restaurant search control to filter by restaurant name. 
+- Click and drag the map to pan.
+- Use the `+` and `-` controls to zoom.
+- Click a neighborhood on the rent slides to see its name and rent information.
+- Use **Reset view** to return to the opening map camera position.
 
-#### OpenDataPhilly.org
+## Data and Interpretation
 
-OpenDataPhilly has lots of Philadelphia-specific data, like:
+The map is configured in `js/config.js`. 
+I used [PointsUnknown's tutorial](https://pointsunknown.nyc/web%20mapping/mapbox/2021/07/20/11A_MapboxStorytelling.html) as a starting point and configured my map in MapBox.
 
-- [Neighborhood Boundaries](https://opendataphilly.org/dataset/philadelphia-neighborhoods)
-- Historic [Streets](https://opendataphilly.org/dataset/historic-streets), [Districts](https://opendataphilly.org/dataset/philadelphia-registered-historic-districts), or [Properties](https://opendataphilly.org/dataset/philadelphia-registered-historic-sites)
-- [School Information](https://opendataphilly.org/dataset/school-information-data)
-- [PA Horticultural Society Land Care](https://opendataphilly.org/dataset/land-care)
+- **Restaurant inspection locations:** a Mapbox style layer named `dohmh-new-york-city-restaurant-inspection-results-20260917`, with business names in the `DBA` property. The source dataset is NYC DOHMH's [NYC Restaurant Inspection Results](https://data.cityofnewyork.us/Health/DOHMH-NYC-Restaurant-Inspection/c9jv-y9ru/about_data).
+- **Neighborhood rent estimates:** the `neighborhoods` layer, with neighborhood names and median gross rent attributes for 2018 and 2023. The map labels these estimates as inflation-adjusted 2024 dollars. The source GeoJSON is Sonia C. Q.'s [NYC median rent dataset](https://github.com/soniacq/urbanTrace/blob/main/data/geojson/NYC_median_rent.geojson).
+- **Rent change:** the story map calculates the displayed difference as the 2023 estimate minus the 2018 estimate.
 
-#### Other open data portals
+## Run Locally
 
-Many other cities, counties, states, and countries have dedicated data portals as well. Here are a couple of lists of state-sponsored open data sites:
+The project is a static web map. Serve the repository root over HTTP rather than opening `index.html` directly, so the browser can load local assets and external map resources consistently.
 
-- [Data.gov - Open Government](https://data.gov/open-gov/)
-- [Open Knowledge Foundation - DataPortals.org](https://dataportals.org/)
+With Python installed, from the project root run:
 
-#### Independently compiled data sources
+```sh
+python3 -m http.server 8000
+```
 
-Sources like [Stop Demolishing Philly](https://www.stopdemolishingphilly.com/map/) or other privately compiled data sources.
+Open <http://localhost:8000> in a browser. 
+Stop server with `Ctrl+C`.
 
+## Sources and Credits
 
-Use one of the template story maps in the _templates/_ folder, modified as you see fit, to explain your topic.
-
-* At least 5 slides
-* Host your site on GitHub Pages
-
-### Step 2: Think About Slide Content
-
-Your story will have multiple slides, each with a title, some additional text, maybe images, and geographic data. Some parts of your slide content will go straight into your HTML, and other parts will go into a JavaScript structure to be placed on your map when the corresponding HTML content is visible.
-
-### Step 3: Submit your story map
-
-Commit your code and push it to your repository on GitHub. Set up GitHub pages on the repository and submit the link to both the GitHub Repository and the live site on GitHub Pages via the assignment on the class Canvas.
+- [Infatuation: NYC Q2 2026 food trends](https://www.theinfatuation.com/new-york/features/nyc-restaurant-trends-q2-2026), the inspiration for the story map.
+- [Infatuation's Sameification of NYC post](https://www.instagram.com/p/Daf0HKhMUOo/), the chart discussed in the introduction.
+- [NYC DOHMH NYC Restaurant Inspection Results](https://data.cityofnewyork.us/Health/DOHMH-NYC-Restaurant-Inspection/c9jv-y9ru/about_data), used for mapped restaurant inspection locations.
+- [NYC median rent GeoJSON](https://github.com/soniacq/urbanTrace/blob/main/data/geojson/NYC_median_rent.geojson) by [Sonia C. Q.](https://github.com/soniacq), used for neighborhood rent estimates.
+- [Mapbox](https://www.mapbox.com/about/maps/) provides the map platform and custom style.
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) is credited through the map style.

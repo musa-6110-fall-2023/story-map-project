@@ -4,34 +4,49 @@
 class SlideDeck {
   /**
    * Constructor for the SlideDeck object.
+   * @param {Node} container The container element for the slides.
    * @param {NodeList} slides A list of HTML elements containing the slide text.
    * @param {L.map} map The Leaflet map where data will be shown.
+   * @param {object} slideOptions The options to create each slide's L.geoJSON
+   *                              layer, keyed by slide ID.
    */
-  constructor(slides, map) {
+  constructor(container, slides, map, slideOptions = {}) {
+    this.container = container;
     this.slides = slides;
     this.map = map;
+    this.slideOptions = slideOptions;
 
     this.dataLayer = L.layerGroup().addTo(map);
     this.currentSlideIndex = 0;
   }
 
   /**
-  * ### updateDataLayer
-  *
-  * The updateDataLayer function will clear any markers or shapes previously
-  * added to the GeoJSON layer on the map, and replace them with the data
-  * provided in the `data` argument. The `data` should contain a GeoJSON
-  * FeatureCollection object.
-  *
-  * @param {object} data A GeoJSON FeatureCollection object
-  * @return {L.GeoJSONLayer} The new GeoJSON layer that has been added to the
-  *                          data layer group.
-  */
-  updateDataLayer(data) {
+   * ### updateDataLayer
+   *
+   * The updateDataLayer function will clear any markers or shapes previously
+   * added to the GeoJSON layer on the map, and replace them with the data
+   * provided in the `data` argument. The `data` should contain a GeoJSON
+   * FeatureCollection object.
+   *
+   * @param {object} data A GeoJSON FeatureCollection object
+   * @param {object} options Options to pass to L.geoJSON
+   * @return {L.GeoJSONLayer} The new GeoJSON layer that has been added to the
+   *                          data layer group.
+   */
+  updateDataLayer(data, options) {
     this.dataLayer.clearLayers();
-    const geoJsonLayer = L.geoJSON(data, { pointToLayer: (p, latlng) => L.marker(latlng) })
-        .bindTooltip((l) => l.feature.properties.label)
-        .addTo(this.dataLayer);
+
+    const defaultOptions = {
+      pointToLayer: (p, latlng) => L.marker(latlng),
+      style: (feature) => feature.properties.style,
+      onEachFeature: (feature, layer) => {
+        if (feature.properties && feature.properties.label) {
+          layer.bindTooltip(feature.properties.label);
+        }
+      },
+    };
+    const geoJsonLayer = L.geoJSON(data, options || defaultOptions)
+      .addTo(this.dataLayer);
 
     return geoJsonLayer;
   }
@@ -72,7 +87,22 @@ class SlideDeck {
    */
   async syncMapToSlide(slide) {
     const collection = await this.getSlideFeatureCollection(slide);
-    const layer = this.updateDataLayer(collection);
+    const options = this.slideOptions[slide.id];
+    const layer = this.updateDataLayer(collection, options);
+
+    /**
+     * Create a bounds object from a GeoJSON bbox array.
+     * @param {Array} bbox The bounding box of the collection
+     * @return {L.latLngBounds} The bounds object
+     */
+    const boundsFromBbox = (bbox) => {
+      const [west, south, east, north] = bbox;
+      const bounds = L.latLngBounds(
+        L.latLng(south, west),
+        L.latLng(north, east),
+      );
+      return bounds;
+    };
 
     /**
      * Create a temporary event handler that will show tooltips on the map
@@ -89,8 +119,8 @@ class SlideDeck {
     };
 
     this.map.addEventListener('moveend', handleFlyEnd);
-    if (collection.bounds) {
-      this.map.flyToBounds(collection.bounds);
+    if (collection.bbox) {
+      this.map.flyToBounds(boundsFromBbox(collection.bbox));
     } else {
       this.map.flyToBounds(layer.getBounds());
     }
@@ -150,13 +180,29 @@ class SlideDeck {
    * Calculate the current slide index based on the current scroll position.
    */
   calcCurrentSlideIndex() {
-    const scrollPos = window.scrollY;
+    // Height of the viewport
     const windowHeight = window.innerHeight;
 
+    // How far down the page we've scrolled so far; calculated from the top of
+    // the page
+    const scrollPos = window.scrollY;
+
+    // Amount of next slide that must be visible above the bottom of the window
+    // to trigger a slide transition
+    const scrollPeek = 64;
+
+    // When the next slide peeks above the bottom of the viewport a certain
+    // amount, we consider that we've reached the next slide.
+    const currentSlideThreshold = scrollPos + windowHeight - scrollPeek;
+
+    // Create a variable to hold the index of each slide as we check it.
     let i;
-    for (i = 0; i < this.slides.length; i++) {
-      const slidePos = this.slides[i].offsetTop - scrollPos + (windowHeight * .7);
-      if (slidePos >= 0) {
+
+    // Start from the last slide and work backwards to find the current slide.
+    for (i = this.slides.length - 1; i > 0; i--) {
+      const slidePos
+        = this.slides[i].offsetTop + this.container.offsetTop;
+      if (slidePos <= currentSlideThreshold) {
         break;
       }
     }
@@ -168,6 +214,4 @@ class SlideDeck {
   }
 }
 
-export {
-  SlideDeck,
-};
+export { SlideDeck };
